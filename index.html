@@ -4,6 +4,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self';">
         <title>TDL App</title>
 
         <link rel="stylesheet" href="style.css">
@@ -13,7 +14,7 @@
         <div class="container">
             <h1>To-Do-List</h1>
             <div class="input-container">
-                <input type="text" id="taskInput" placeholder="Enter a task...">
+                <input type="text" id="taskInput" placeholder="Enter a task..." maxlength="300">
                 <button id="addTaskBtn">Add Task</button>
             </div>
             <ul id="taskList"></ul>
