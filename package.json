@@ -1,0 +1,16 @@
+{
+  "name": "to-do-app",
+  "version": "1.0.0",
+  "description": "The **To-Do-List Web App** is a simple and interactive task management application that allows users to create, manage, and track their daily tasks. It is built using HTML, CSS, and JavaScript, and it stores tasks locally in the browser using `localStorage`, ensuring that tasks persist even after the page is refreshed.",
+  "main": "app.js",
+  "scripts": {
+    "test": "jest --coverage"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "jest": "^30.4.2",
+    "jest-environment-jsdom": "^30.4.1"
+  }
+}
