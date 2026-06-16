@@ -1,99 +1,144 @@
-// Add a click event listener to the Add button
-document.getElementById("addTaskBtn").addEventListener("click", function() {
-    // Get the input value from the text box
-    var inputValue = document.getElementById("taskInput").value;
+let tasks = [];
 
-    if (inputValue.trim() === "") return; // Prevent adding empty tasks
+function isLocalStorageAvailable() {
+    try {
+        const testKey = "__storage_test__";
+        localStorage.setItem(testKey, "1");
+        localStorage.removeItem(testKey);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
 
-    // Create a new list item element
+function saveTasks() {
+    if (!isLocalStorageAvailable()) {
+        console.error("localStorage is not available. Tasks will not persist.");
+        return;
+    }
+    try {
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+    } catch (e) {
+        console.error("Failed to save tasks to localStorage:", e.message);
+    }
+}
+
+function loadTasks() {
+    if (!isLocalStorageAvailable()) {
+        console.error("localStorage is not available. Cannot load saved tasks.");
+        return;
+    }
+    try {
+        const stored = localStorage.getItem("tasks");
+        if (stored === null) {
+            tasks = [];
+            return;
+        }
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed)) {
+            console.error("Stored tasks data is not an array. Resetting tasks.");
+            tasks = [];
+            saveTasks();
+            return;
+        }
+        tasks = parsed.filter(function (task) {
+            return task && typeof task.text === "string" && typeof task.completed === "boolean";
+        });
+        if (tasks.length !== parsed.length) {
+            console.error("Some stored tasks had invalid format and were discarded.");
+            saveTasks();
+        }
+    } catch (e) {
+        console.error("Failed to load tasks from localStorage:", e.message);
+        tasks = [];
+    }
+}
+
+function renderTask(task) {
+    var taskList = document.getElementById("taskList");
+    if (!taskList) {
+        console.error("Task list element (#taskList) not found in the DOM.");
+        return;
+    }
+
     var li = document.createElement("li");
 
-    // Create a span for the task text
     var span = document.createElement("span");
-    span.textContent = inputValue;
+    span.textContent = task.text;
+    if (task.completed) {
+        span.classList.add("completed");
+    }
     li.appendChild(span);
 
-    // Add a delete button to the new list item
     var deleteBtn = document.createElement("button");
     deleteBtn.innerHTML = "Delete";
     deleteBtn.className = "deleteBtn";
     li.appendChild(deleteBtn);
 
-    // Append the list item to the unordered list
-    document.getElementById("taskList").appendChild(li);
-
-    // Clear the input box after adding the item
-    document.getElementById("taskInput").value = "";
-
-    // Save the task to localStorage
-    tasks.push({ text: inputValue, completed: false });
-    saveTasks();
-});
-
-// When list item is clicked, toggle 'completed' class on the span
-document.getElementById("taskList").addEventListener("click", function(e) {
-    if (e.target.tagName === "SPAN") {
-        e.target.classList.toggle("completed");
-    }
-
-    // Save the task to localStorage
-    tasks = Array.from(document.querySelectorAll("#taskList li")).map(function(li) {
-        return {
-            text: li.querySelector("span").textContent.trim(),
-            completed: li.querySelector("span").classList.contains("completed"),
-        };
-    });
-    saveTasks();
-});
-
-// Add a click event listener to the delete button  
-// to remove the list item when clicked
-// This function listens for clicks on the delete button and removes the corresponding task from the list
-
-document.getElementById("taskList").addEventListener("click", function(e) {
-    if (e.target.className === "deleteBtn") {
-        // Remove the list item from the unordered list
-        e.target.parentElement.remove();
-
-        tasks = Array.from(document.querySelectorAll("#taskList li")).map(function(li) {
-            return {
-                text: li.querySelector("span").textContent.trim(),
-                completed: li.querySelector("span").classList.contains("completed"),
-            };
-        });
-        saveTasks();
-    }
-});
-
-let tasks = [];
-// Save tasks to localStorage
-function saveTasks() {
-    localStorage.setItem("tasks", JSON.stringify(tasks));
+    taskList.appendChild(li);
 }
-// Load tasks from localStorage and display them
-function loadTasks() {
-    tasks = JSON.parse(localStorage.getItem("tasks")) || [];
-    tasks.forEach(function(task) {
-        var li = document.createElement("li");
 
-        // Create a span for the task text
-        var span = document.createElement("span");
-        span.textContent = task.text;
-        if (task.completed) {
-            span.classList.add("completed");
+function syncTasksFromDOM() {
+    var items = document.querySelectorAll("#taskList li");
+    tasks = [];
+    items.forEach(function (li) {
+        var span = li.querySelector("span");
+        if (!span) {
+            console.error("List item missing expected <span> element. Skipping.");
+            return;
         }
-        li.appendChild(span);
+        tasks.push({
+            text: span.textContent.trim(),
+            completed: span.classList.contains("completed"),
+        });
+    });
+    saveTasks();
+}
 
-        // Add a delete button to the new list item
-        var deleteBtn = document.createElement("button");
-        deleteBtn.innerHTML = "Delete";
-        deleteBtn.className = "deleteBtn";
-        li.appendChild(deleteBtn);
+function init() {
+    var addTaskBtn = document.getElementById("addTaskBtn");
+    var taskInput = document.getElementById("taskInput");
+    var taskList = document.getElementById("taskList");
 
-        document.getElementById("taskList").appendChild(li);
+    if (!addTaskBtn || !taskInput || !taskList) {
+        console.error(
+            "Required DOM elements not found. Ensure #addTaskBtn, #taskInput, and #taskList exist."
+        );
+        return;
+    }
+
+    loadTasks();
+    tasks.forEach(renderTask);
+
+    addTaskBtn.addEventListener("click", function () {
+        var inputValue = taskInput.value;
+
+        if (inputValue.trim() === "") return;
+
+        var newTask = { text: inputValue, completed: false };
+        tasks.push(newTask);
+        renderTask(newTask);
+        saveTasks();
+
+        taskInput.value = "";
+    });
+
+    taskList.addEventListener("click", function (e) {
+        if (e.target.tagName === "SPAN") {
+            e.target.classList.toggle("completed");
+            syncTasksFromDOM();
+        }
+
+        if (e.target.className === "deleteBtn") {
+            var listItem = e.target.parentElement;
+            if (!listItem) {
+                console.error("Delete button has no parent element.");
+                return;
+            }
+            listItem.remove();
+            syncTasksFromDOM();
+        }
     });
 }
-// Load tasks when the page loads
-window.onload = function() {
-    loadTasks();
-};
+
+window.onload = init;
