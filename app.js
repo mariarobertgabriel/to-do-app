@@ -1,42 +1,28 @@
-// Add a click event listener to the Add button
-document.getElementById("addTaskBtn").addEventListener("click", function() {
-    // Get the input value from the text box
-    var inputValue = document.getElementById("taskInput").value;
+let tasks = [];
 
-    if (inputValue.trim() === "") return; // Prevent adding empty tasks
+// --- Shared utilities ---
 
-    // Create a new list item element
+// Create a task list item element with a text span and delete button
+function createTaskElement(text, completed) {
     var li = document.createElement("li");
 
-    // Create a span for the task text
     var span = document.createElement("span");
-    span.textContent = inputValue;
+    span.textContent = text;
+    if (completed) {
+        span.classList.add("completed");
+    }
     li.appendChild(span);
 
-    // Add a delete button to the new list item
     var deleteBtn = document.createElement("button");
     deleteBtn.innerHTML = "Delete";
     deleteBtn.className = "deleteBtn";
     li.appendChild(deleteBtn);
 
-    // Append the list item to the unordered list
-    document.getElementById("taskList").appendChild(li);
+    return li;
+}
 
-    // Clear the input box after adding the item
-    document.getElementById("taskInput").value = "";
-
-    // Save the task to localStorage
-    tasks.push({ text: inputValue, completed: false });
-    saveTasks();
-});
-
-// When list item is clicked, toggle 'completed' class on the span
-document.getElementById("taskList").addEventListener("click", function(e) {
-    if (e.target.tagName === "SPAN") {
-        e.target.classList.toggle("completed");
-    }
-
-    // Save the task to localStorage
+// Read current task state from the DOM into the tasks array and persist
+function syncTasksFromDOM() {
     tasks = Array.from(document.querySelectorAll("#taskList li")).map(function(li) {
         return {
             text: li.querySelector("span").textContent.trim(),
@@ -44,55 +30,52 @@ document.getElementById("taskList").addEventListener("click", function(e) {
         };
     });
     saveTasks();
-});
+}
 
-// Add a click event listener to the delete button  
-// to remove the list item when clicked
-// This function listens for clicks on the delete button and removes the corresponding task from the list
-
-document.getElementById("taskList").addEventListener("click", function(e) {
-    if (e.target.className === "deleteBtn") {
-        // Remove the list item from the unordered list
-        e.target.parentElement.remove();
-
-        tasks = Array.from(document.querySelectorAll("#taskList li")).map(function(li) {
-            return {
-                text: li.querySelector("span").textContent.trim(),
-                completed: li.querySelector("span").classList.contains("completed"),
-            };
-        });
-        saveTasks();
-    }
-});
-
-let tasks = [];
 // Save tasks to localStorage
 function saveTasks() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
 }
+
 // Load tasks from localStorage and display them
 function loadTasks() {
     tasks = JSON.parse(localStorage.getItem("tasks")) || [];
     tasks.forEach(function(task) {
-        var li = document.createElement("li");
-
-        // Create a span for the task text
-        var span = document.createElement("span");
-        span.textContent = task.text;
-        if (task.completed) {
-            span.classList.add("completed");
-        }
-        li.appendChild(span);
-
-        // Add a delete button to the new list item
-        var deleteBtn = document.createElement("button");
-        deleteBtn.innerHTML = "Delete";
-        deleteBtn.className = "deleteBtn";
-        li.appendChild(deleteBtn);
-
+        var li = createTaskElement(task.text, task.completed);
         document.getElementById("taskList").appendChild(li);
     });
 }
+
+// --- Event listeners ---
+
+// Add a click event listener to the Add button
+document.getElementById("addTaskBtn").addEventListener("click", function() {
+    var inputValue = document.getElementById("taskInput").value;
+
+    if (inputValue.trim() === "") return;
+
+    var li = createTaskElement(inputValue, false);
+    document.getElementById("taskList").appendChild(li);
+
+    document.getElementById("taskInput").value = "";
+
+    tasks.push({ text: inputValue, completed: false });
+    saveTasks();
+});
+
+// Delegated click handler for task list: toggle completion and delete
+document.getElementById("taskList").addEventListener("click", function(e) {
+    if (e.target.tagName === "SPAN") {
+        e.target.classList.toggle("completed");
+        syncTasksFromDOM();
+    }
+
+    if (e.target.className === "deleteBtn") {
+        e.target.parentElement.remove();
+        syncTasksFromDOM();
+    }
+});
+
 // Load tasks when the page loads
 window.onload = function() {
     loadTasks();
