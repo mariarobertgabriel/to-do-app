@@ -3,7 +3,11 @@ document.getElementById("addTaskBtn").addEventListener("click", function() {
     // Get the input value from the text box
     var inputValue = document.getElementById("taskInput").value;
 
-    if (inputValue.trim() === "") return; // Prevent adding empty tasks
+    if (inputValue.trim() === "") return;
+    if (inputValue.length > 300) {
+        alert("Task text is too long (max 300 characters).");
+        return;
+    }
 
     // Create a new list item element
     var li = document.createElement("li");
@@ -15,7 +19,7 @@ document.getElementById("addTaskBtn").addEventListener("click", function() {
 
     // Add a delete button to the new list item
     var deleteBtn = document.createElement("button");
-    deleteBtn.innerHTML = "Delete";
+    deleteBtn.textContent = "Delete";
     deleteBtn.className = "deleteBtn";
     li.appendChild(deleteBtn);
 
@@ -72,7 +76,16 @@ function saveTasks() {
 }
 // Load tasks from localStorage and display them
 function loadTasks() {
-    tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    try {
+        tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    } catch (e) {
+        tasks = [];
+        localStorage.removeItem("tasks");
+    }
+    if (!Array.isArray(tasks)) {
+        tasks = [];
+        localStorage.removeItem("tasks");
+    }
     tasks.forEach(function(task) {
         var li = document.createElement("li");
 
@@ -86,7 +99,7 @@ function loadTasks() {
 
         // Add a delete button to the new list item
         var deleteBtn = document.createElement("button");
-        deleteBtn.innerHTML = "Delete";
+        deleteBtn.textContent = "Delete";
         deleteBtn.className = "deleteBtn";
         li.appendChild(deleteBtn);
 
